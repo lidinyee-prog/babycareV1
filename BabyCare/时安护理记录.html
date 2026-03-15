@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4A90D9">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>宝宝护理记录</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        :root { --primary-color: #4A90D9; --feeding-color: #FF9500; --diaper-color: #34C759; --bg-color: #f5f7fa; --card-bg: #ffffff; --text-primary: #333333; --text-secondary: #666666; --shadow: 0 2px 12px rgba(0, 0, 0, 0.08); }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif; background-color: var(--bg-color); color: var(--text-primary); min-height: 100vh; padding-bottom: 20px; }
+        .app-container { max-width: 480px; margin: 0 auto; padding: 20px; min-height: 100vh; }
+        header { text-align: center; margin-bottom: 24px; }
+        header h1 { font-size: 24px; font-weight: 600; margin-bottom: 8px; }
+        header .date { color: var(--text-secondary); font-size: 14px; }
+        .action-buttons { display: flex; gap: 16px; margin-bottom: 24px; }
+        .btn { flex: 1; padding: 32px 16px; border: none; border-radius: 20px; cursor: pointer; transition: all 0.2s ease; display: flex; flex-direction: column; align-items: center; gap: 8px; box-shadow: var(--shadow); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+        .btn:active { transform: scale(0.96); }
+        .btn-feeding { background: linear-gradient(135deg, #FF9500 0%, #FF6B00 100%); color: white; }
+        .btn-diaper { background: linear-gradient(135deg, #34C759 0%, #30B350 100%); color: white; }
+        .btn .icon { font-size: 40px; }
+        .btn .label { font-size: 20px; font-weight: 600; }
+        .calendar-toggle { text-align: center; padding: 12px; margin-bottom: 16px; color: var(--primary-color); font-size: 14px; cursor: pointer; background: var(--card-bg); border-radius: 10px; box-shadow: var(--shadow); }
+        .calendar-container { background: var(--card-bg); border-radius: 16px; padding: 16px; margin-bottom: 16px; box-shadow: var(--shadow); display: none; }
+        .calendar-container.show { display: block; }
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .cal-prev, .cal-next { background: none; border: none; font-size: 18px; color: var(--primary-color); padding: 8px 16px; cursor: pointer; }
+        .cal-title { font-size: 16px; font-weight: 600; }
+        .calendar-weekdays { display: flex; margin-bottom: 8px; }
+        .calendar-weekdays span { flex: 1; text-align: center; font-size: 12px; color: var(--text-secondary); padding: 8px 0; }
+        .calendar-days { display: flex; flex-wrap: wrap; }
+        .cal-day { width: 14.28%; text-align: center; padding: 10px 0; font-size: 14px; cursor: pointer; border-radius: 8px; position: relative; }
+        .cal-day:hover { background: #f0f0f0; }
+        .cal-day.today { background: var(--primary-color); color: white; font-weight: 600; }
+        .cal-day.selected { background: var(--feeding-color); color: white; }
+        .cal-day.has-record::after { content: ''; position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; background: var(--diaper-color); border-radius: 50%; }
+        .cal-day.has-record.feeding::after { background: var(--feeding-color); }
+        .date-header { display: none; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--card-bg); border-radius: 10px; margin-bottom: 12px; box-shadow: var(--shadow); }
+        .date-header span { font-size: 15px; font-weight: 500; }
+        .back-today { background: var(--primary-color); color: white; border: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 16px; background: var(--card-bg); padding: 6px; border-radius: 12px; }
+        .tab { flex: 1; padding: 10px 16px; border: none; background: transparent; border-radius: 8px; font-size: 14px; color: var(--text-secondary); cursor: pointer; transition: all 0.2s ease; }
+        .tab.active { background: var(--primary-color); color: white; font-weight: 500; }
+        .records-container { margin-bottom: 24px; }
+        .records-list { display: flex; flex-direction: column; gap: 8px; }
+        .empty-state { text-align: center; padding: 40px 20px; color: var(--text-secondary); }
+        .empty-state p:first-child { font-size: 16px; margin-bottom: 8px; }
+        .empty-state p:last-child { font-size: 14px; }
+        .record-item { background: var(--card-bg); padding: 16px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; box-shadow: var(--shadow); animation: slideIn 0.3s ease; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .record-left { display: flex; align-items: center; gap: 12px; }
+        .record-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+        .record-icon.feeding { background: rgba(255, 149, 0, 0.15); }
+        .record-icon.diaper { background: rgba(52, 199, 89, 0.15); }
+        .record-info { display: flex; flex-direction: column; gap: 2px; }
+        .record-type { font-size: 16px; font-weight: 500; }
+        .record-time { font-size: 13px; color: var(--text-secondary); }
+        .record-delete { width: 36px; height: 36px; border: none; background: #fff5f5; border-radius: 8px; color: #ff4d4f; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; transition: all 0.2s ease; }
+        .record-delete:active { background: #ffcccc; }
+        .stats { display: flex; gap: 16px; padding: 20px; background: var(--card-bg); border-radius: 16px; box-shadow: var(--shadow); }
+        .stat-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .stat-label { font-size: 13px; color: var(--text-secondary); }
+        .stat-value { font-size: 28px; font-weight: 700; color: var(--primary-color); }
+        .stat-unit { font-size: 13px; color: var(--text-secondary); }
+        .toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0, 0, 0, 0.85); color: white; padding: 20px 40px; border-radius: 16px; font-size: 18px; font-weight: 600; display: none; z-index: 9999; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3); }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1>👶 宝宝护理记录</h1>
+            <p class="date" id="currentDate"></p>
+        </header>
+
+        <div class="action-buttons">
+            <button class="btn btn-feeding" id="feedingBtn">
+                <span class="icon">🍼</span>
+                <span class="label">喂奶</span>
+            </button>
+            <button class="btn btn-diaper" id="diaperBtn">
+                <span class="icon">👶</span>
+                <span class="label">换尿布</span>
+            </button>
+        </div>
+
+        <div class="calendar-toggle" id="calendarToggle">
+            <span>📅 查看日历</span>
+        </div>
+
+        <div class="calendar-container" id="calendarContainer">
+            <div class="calendar-header">
+                <button class="cal-prev" id="calPrev">◀</button>
+                <span class="cal-title" id="calTitle"></span>
+                <button class="cal-next" id="calNext">▶</button>
+            </div>
+            <div class="calendar-weekdays">
+                <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+            </div>
+            <div class="calendar-days" id="calendarDays"></div>
+        </div>
+
+        <div class="date-header" id="dateHeader">
+            <span id="dateHeaderText"></span>
+            <button class="back-today" id="backToday">返回今天</button>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" data-type="all">全部</button>
+            <button class="tab" data-type="feeding">喂奶</button>
+            <button class="tab" data-type="diaper">换尿布</button>
+        </div>
+
+        <div class="records-container">
+            <div class="records-list" id="recordsList"></div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <span class="stat-label">今日喂奶</span>
+                <span class="stat-value" id="feedingCount">0</span>
+                <span class="stat-unit">次</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">今日换尿布</span>
+                <span class="stat-value" id="diaperCount">0</span>
+                <span class="stat-unit">次</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+    var STORAGE_KEY = 'baby_care_records';
+    var currentFilter = 'all';
+    var records = [];
+    var selectedDate = null;
+    var calendarShown = false;
+    var calendarYear, calendarMonth;
+
+    function init() {
+        loadRecords();
+        renderCurrentDate();
+        renderRecords();
+        updateStats();
+        setupEventListeners();
+        var now = new Date();
+        calendarYear = now.getFullYear();
+        calendarMonth = now.getMonth();
+    }
+
+    function loadRecords() {
+        try {
+            var data = localStorage.getItem(STORAGE_KEY);
+            records = data ? JSON.parse(data) : [];
+        } catch(e) { records = []; }
+    }
+
+    function saveRecords() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); } catch(e) {}
+    }
+
+    function renderCurrentDate() {
+        var now = new Date();
+        document.getElementById('currentDate').textContent = now.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+    }
+
+    function formatTime(timestamp) {
+        return new Date(timestamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function getDateKey(timestamp) {
+        var d = new Date(timestamp);
+        return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    }
+
+    function renderRecords() {
+        var listEl = document.getElementById('recordsList');
+        var filteredRecords = [];
+        
+        for (var i = 0; i < records.length; i++) {
+            var recordDateKey = getDateKey(records[i].timestamp);
+            if (selectedDate) {
+                if (recordDateKey === selectedDate && (currentFilter === 'all' || records[i].type === currentFilter)) {
+                    filteredRecords.push(records[i]);
+                }
+            } else {
+                if (currentFilter === 'all' || records[i].type === currentFilter) {
+                    filteredRecords.push(records[i]);
+                }
+            }
+        }
+        
+        filteredRecords.sort(function(a, b) { return b.timestamp - a.timestamp; });
+        
+        if (filteredRecords.length === 0) {
+            listEl.innerHTML = '<div class="empty-state"><p>暂无记录</p><p>点击上方按钮记录</p></div>';
+            return;
+        }
+        
+        var html = '';
+        for (var i = 0; i < filteredRecords.length; i++) {
+            var record = filteredRecords[i];
+            var idx = records.indexOf(record);
+            var icon = record.type === 'feeding' ? '🍼' : '👶';
+            var label = record.type === 'feeding' ? '喂奶' : '换尿布';
+            var timeStr = selectedDate ? formatTime(record.timestamp) : formatFullTime(record.timestamp);
+            html += '<div class="record-item"><div class="record-left"><div class="record-icon ' + record.type + '">' + icon + '</div><div class="record-info"><span class="record-type">' + label + '</span><span class="record-time">' + timeStr + '</span></div></div><button class="record-delete" onclick="doDelete(' + idx + ')">✕</button></div>';
+        }
+        listEl.innerHTML = html;
+    }
+
+    function formatFullTime(timestamp) {
+        var d = new Date(timestamp);
+        var now = new Date();
+        var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        var recordDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        var timeStr = d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+        if (recordDate.getTime() === today.getTime()) return '今天 ' + timeStr;
+        if (recordDate.getTime() === today.getTime() - 86400000) return '昨天 ' + timeStr;
+        return d.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' }) + ' ' + timeStr;
+    }
+
+    function addRecord(type) {
+        records.push({ type: type, timestamp: Date.now() });
+        saveRecords();
+        renderRecords();
+        updateStats();
+        renderCalendar();
+        showToast(type === 'feeding' ? '🍼 已记录喂奶' : '👶 已记录换尿布');
+    }
+
+    function doDelete(idx) {
+        records.splice(idx, 1);
+        saveRecords();
+        renderRecords();
+        updateStats();
+        renderCalendar();
+    }
+
+    function updateStats() {
+        var today = new Date(); today.setHours(0, 0, 0, 0);
+        var feedingCount = 0, diaperCount = 0;
+        for (var i = 0; i < records.length; i++) {
+            if (records[i].timestamp >= today.getTime()) {
+                if (records[i].type === 'feeding') feedingCount++;
+                if (records[i].type === 'diaper') diaperCount++;
+            }
+        }
+        document.getElementById('feedingCount').innerText = feedingCount;
+        document.getElementById('diaperCount').innerText = diaperCount;
+    }
+
+    function showToast(msg) {
+        var t = document.getElementById('toast');
+        t.innerText = msg;
+        t.style.display = 'block';
+        setTimeout(function() { t.style.display = 'none'; }, 1200);
+    }
+
+    function toggleCalendar() {
+        calendarShown = !calendarShown;
+        document.getElementById('calendarContainer').classList.toggle('show', calendarShown);
+        if (calendarShown) renderCalendar();
+    }
+
+    function renderCalendar() {
+        var monthNames = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+        document.getElementById('calTitle').innerText = calendarYear + '年 ' + monthNames[calendarMonth];
+        
+        var firstDay = new Date(calendarYear, calendarMonth, 1).getDay();
+        var daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+        var today = new Date();
+        
+        var dateRecords = {};
+        for (var i = 0; i < records.length; i++) {
+            var key = getDateKey(records[i].timestamp);
+            if (!dateRecords[key]) dateRecords[key] = { feeding: 0, diaper: 0 };
+            dateRecords[key][records[i].type]++;
+        }
+        
+        var html = '';
+        for (var i = 0; i < firstDay; i++) html += '<span class="cal-day"></span>';
+        
+        for (var d = 1; d <= daysInMonth; d++) {
+            var dateKey = calendarYear + '-' + (calendarMonth + 1) + '-' + d;
+            var isToday = today.getFullYear() === calendarYear && today.getMonth() === calendarMonth && today.getDate() === d;
+            var isSelected = selectedDate === dateKey;
+            var hasRecord = dateRecords[dateKey];
+            var recordClass = hasRecord ? (hasRecord.feeding > 0 ? 'has-record feeding' : 'has-record diaper') : '';
+            var classes = 'cal-day' + (isToday ? ' today' : '') + (isSelected ? ' selected' : '') + (recordClass ? ' ' + recordClass : '');
+            html += '<span class="' + classes + '" onclick="selectDate(\'' + dateKey + '\')">' + d + '</span>';
+        }
+        document.getElementById('calendarDays').innerHTML = html;
+    }
+
+    function selectDate(dateKey) {
+        selectedDate = selectedDate === dateKey ? null : dateKey;
+        document.getElementById('dateHeader').style.display = selectedDate ? 'flex' : 'none';
+        if (selectedDate) {
+            var p = selectedDate.split('-');
+            document.getElementById('dateHeaderText').innerText = p[0] + '年' + p[1] + '月' + p[2] + '日';
+        }
+        renderCalendar();
+        renderRecords();
+    }
+
+    function backToToday() {
+        selectedDate = null;
+        document.getElementById('dateHeader').style.display = 'none';
+        var now = new Date();
+        calendarYear = now.getFullYear();
+        calendarMonth = now.getMonth();
+        renderCalendar();
+        renderRecords();
+    }
+
+    function changeMonth(delta) {
+        calendarMonth += delta;
+        if (calendarMonth > 11) { calendarMonth = 0; calendarYear++; }
+        else if (calendarMonth < 0) { calendarMonth = 11; calendarYear--; }
+        renderCalendar();
+    }
+
+    function setupEventListeners() {
+        document.getElementById('feedingBtn').onclick = function() { addRecord('feeding'); };
+        document.getElementById('diaperBtn').onclick = function() { addRecord('diaper'); };
+        document.getElementById('calendarToggle').onclick = toggleCalendar;
+        document.getElementById('calPrev').onclick = function() { changeMonth(-1); };
+        document.getElementById('calNext').onclick = function() { changeMonth(1); };
+        document.getElementById('backToday').onclick = backToToday;
+        
+        var tabs = document.querySelectorAll('.tab');
+        for (var i = 0; i < tabs.length; i++) {
+            tabs[i].onclick = function() {
+                for (var j = 0; j < tabs.length; j++) tabs[j].classList.remove('active');
+                this.classList.add('active');
+                currentFilter = this.getAttribute('data-type');
+                renderRecords();
+            };
+        }
+    }
+
+    init();
+    </script>
+</body>
+</html>

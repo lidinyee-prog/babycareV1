@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4A90D9">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>宝宝护理记录</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1>👶 宝宝护理记录</h1>
+            <p class="date" id="currentDate"></p>
+        </header>
+
+        <div class="action-buttons">
+            <button class="btn btn-feeding" id="feedingBtn">
+                <span class="icon">🍼</span>
+                <span class="label">喂奶</span>
+            </button>
+            <button class="btn btn-diaper" id="diaperBtn">
+                <span class="icon">👶</span>
+                <span class="label">换尿布</span>
+            </button>
+            <button class="btn btn-add" id="addRecordBtn">
+                <span class="icon">➕</span>
+                <span class="label">补填</span>
+            </button>
+        </div>
+
+        <div class="calendar-toggle" id="calendarToggle">
+            <span>📅 查看日历</span>
+        </div>
+
+        <div class="calendar-container" id="calendarContainer" style="display:none;">
+            <div class="calendar-header">
+                <button class="cal-prev" id="calPrev">◀</button>
+                <span class="cal-title" id="calTitle"></span>
+                <button class="cal-next" id="calNext">▶</button>
+            </div>
+            <div class="calendar-weekdays">
+                <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+            </div>
+            <div class="calendar-days" id="calendarDays"></div>
+        </div>
+
+        <div class="date-header" id="dateHeader" style="display:none;">
+            <span id="dateHeaderText"></span>
+            <button class="back-today" id="backToday">返回今天</button>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" data-type="all">全部</button>
+            <button class="tab" data-type="feeding">喂奶</button>
+            <button class="tab" data-type="diaper">换尿布</button>
+        </div>
+
+        <div class="records-container">
+            <div class="records-list" id="recordsList">
+                <div class="empty-state" id="emptyState">
+                    <p>暂无记录</p>
+                    <p>点击上方按钮记录</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats" id="stats">
+            <div class="stat-item">
+                <span class="stat-label">今日喂奶</span>
+                <span class="stat-value" id="feedingCount">0</span>
+                <span class="stat-unit">次</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">今日换尿布</span>
+                <span class="stat-value" id="diaperCount">0</span>
+                <span class="stat-unit">次</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">已记录</div>
+
+    <div class="modal-overlay" id="modalOverlay" style="display:none;">
+        <div class="modal">
+            <div class="modal-header">
+                <span>补填记录</span>
+                <button class="modal-close" id="modalClose">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>记录类型</label>
+                    <div class="type-select">
+                        <button class="type-btn active" data-type="feeding">🍼 喂奶</button>
+                        <button class="type-btn" data-type="diaper">👶 换尿布</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>日期</label>
+                    <input type="date" id="recordDate" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label>时间</label>
+                    <input type="time" id="recordTime" class="form-input">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-cancel" id="btnCancel">取消</button>
+                <button class="btn-confirm" id="btnConfirm">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
